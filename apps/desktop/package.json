@@ -30,7 +30,7 @@
 		"electrobun": "^1.16.0",
 		"react": "19.2.8",
 		"react-dom": "19.2.8",
-		"react-hook-form": "^7.82.0"
+		"react-hook-form": "^7.92.0"
 	},
 	"devDependencies": {
 		"@playwright/test": "1.64.1",
