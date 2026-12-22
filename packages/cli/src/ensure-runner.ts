@@ -116,8 +116,10 @@ export function packagedYoqaRunnerCandidates(
 	for (const root of roots) {
 		paths.push(
 			join(root, fileName),
+			join(root, "../Resources/app/runner", fileName),
 			join(root, "../Resources/app.asar.unpacked/runner", fileName),
 			join(root, "../Resources/runner", fileName),
+			join(root, "Resources/app/runner", fileName),
 			join(root, "Resources/app.asar.unpacked/runner", fileName),
 			join(root, "Resources/runner", fileName),
 		);

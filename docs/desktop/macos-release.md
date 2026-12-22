@@ -10,8 +10,8 @@ Ship a downloadable **unsigned** Apple Silicon DMG where Yoqa Desktop starts its
 - Compile CLI `packages/cli/src/main.ts` → `apps/desktop/resources/runner/yoqa`
 - **Adhoc-sign both Mach-Os on macOS** after compile (`codesign --sign -`). Bun appends bytecode after the linker signature, which Apple Silicon AMFI treats as modified code and **SIGKILLs** (`killed`, exit 137) — even `yoqa --version`.
 - Pack `packages/skill/yoqa-testing` → `apps/desktop/resources/skills/yoqa-testing.tar.gz`
-- Electrobun `preBuild` + `copy` + `asarUnpack` for runner, CLI, and skill archive (zig-asar needs exact file paths — globs like `runner/**` do **not** unpack)
-- Sidecar prefers `Contents/Resources/app.asar.unpacked/runner/yoqa-runner`; falls back to monorepo `bun run` for `electrobun dev`
+- Electrobun `preBuild` + `copy` for runner, CLI, and skill archive (Electrobun v2 copies them under `Contents/Resources/app/`)
+- Sidecar prefers `Contents/Resources/app/runner/yoqa-runner` (with v1 `app.asar.unpacked` fallback); falls back to monorepo `bun run` for `electrobun dev`
 - Settings → CLI & Agents resolves packaged `runner/yoqa` + skill archive (no monorepo checkout)
 - Tag `v*` triggers GitHub Actions on `macos-15` → stable Electrobun DMG → GitHub Release
 - **Yoqa updates** ([ADR-0013](../adr/0013-yoqa-updates-from-github-releases.md)): `release.baseUrl` is the repository's GitHub Releases `latest/download` URL and `generatePatch` is on, so every build diffs against the latest published release and emits one delta patch from it. A stable `v*` tag build fails without that patch; PR and manual runs still upload their files without one. Prerelease tags (`v*-*`) build with `--env=canary` so a beta never "updates" down to the older stable release.
@@ -23,7 +23,7 @@ Rejected for v0.1.0: shipping Appium/Node inside the DMG; Apple codesign/notariz
 
 - [`apps/desktop/scripts/build-runner-sidecar.ts`](../../apps/desktop/scripts/build-runner-sidecar.ts) — compile step (Bun plugin rewrites WebdriverIO’s dynamic `import(automationProtocol || "webdriver")` to a literal so the packaged binary embeds `webdriver`; macOS adhoc re-sign after compile)
 - [`apps/desktop/src/bun/features/macos-adhoc-sign.ts`](../../apps/desktop/src/bun/features/macos-adhoc-sign.ts) — shared `codesign --sign -` helper; also repairs packaged CLI on Install and packaged runner on spawn
-- [`apps/desktop/electrobun.config.ts`](../../apps/desktop/electrobun.config.ts) — `preBuild`, `copy`, `asarUnpack`; `release.baseUrl` = `https://github.com/Aris-ngoy/qa-agent/releases/latest/download`, `generatePatch: true`
+- [`apps/desktop/electrobun.config.ts`](../../apps/desktop/electrobun.config.ts) — `preBuild`, `copy`; `release.baseUrl` = `https://github.com/Aris-ngoy/qa-agent/releases/latest/download`, `generatePatch: true`
 - [`apps/desktop/src/bun/features/release-artifacts.ts`](../../apps/desktop/src/bun/features/release-artifacts.ts) (tested) + [`apps/desktop/scripts/release-artifacts.ts`](../../apps/desktop/scripts/release-artifacts.ts) — picks the channel from the run's ref (`stable` for `v*` tags, PRs and branch runs; `canary` for `v*-*` tags), checks each platform's artifacts after the build, and hands the upload list, the release file list and the install names to the workflow. Only a stable tag build requires the patch. It keys on the ref, not the event, because `publish` runs for any `refs/tags/v*` ref, so a manual run started on a tag is held to the same rule.
 - [`apps/desktop/src/bun/features/runner-sidecar/index.ts`](../../apps/desktop/src/bun/features/runner-sidecar/index.ts) — packaged-first launch; replaces stale loopback runners whose `/health` version ≠ desktop (see [runner-sidecar-version-gate.md](./runner-sidecar-version-gate.md))
 - WDA icon embedded via Bun `with { type: "file" }` so compiled runner keeps branding (write bytes, never `copyFile` from `/$bunfs`)
@@ -34,12 +34,13 @@ Expected artifacts (stable arm64):
 
 | File | Role |
 |------|------|
-| `apps/desktop/artifacts/stable-macos-arm64-yoqa.dmg` | Primary download |
+| `apps/desktop/artifacts/macos-arm64-yoqa.dmg` | Primary download |
 | `apps/desktop/artifacts/stable-macos-arm64-yoqa.app.tar.zst` | Yoqa update full download / archive |
 | `apps/desktop/artifacts/stable-macos-arm64-update.json` | Channel metadata (`version`, `hash`) the updater checks |
+| `apps/desktop/artifacts/stable-macos-arm64-checksum.json` | Archive integrity sidecar (`hash`, `tarSha256`, `tarSize`) |
 | `apps/desktop/artifacts/stable-macos-arm64-<previous-hash>.patch` | Yoqa update delta patch from the previous release. `<previous-hash>` is the `hash` in the latest published `stable-macos-arm64-update.json` (for example `stable-macos-arm64-1dkljki1vkqlu.patch` while v1.0.7 is latest) |
 
-A prerelease tag (`v*-*`) builds as canary instead: `canary-macos-arm64-yoqa-canary.dmg`, `canary-macos-arm64-yoqa-canary.app.tar.zst` and `canary-macos-arm64-update.json`, with no patch. GitHub's `latest/download` never serves a prerelease, and the stable app only asks for `stable-…` names, so a canary build is never what a stable install downloads. What canary changes, from Electrobun 1.18.1's build and updater source:
+A prerelease tag (`v*-*`) builds as canary instead: `canary-macos-arm64-yoqa-canary.dmg`, `canary-macos-arm64-yoqa-canary.app.tar.zst`, `canary-macos-arm64-update.json`, and `canary-macos-arm64-checksum.json`, with no patch. GitHub's `latest/download` never serves a prerelease, and the stable app only asks for `stable-…` names, so a canary build is never what a stable install downloads. What canary changes:
 
 - The app is `yoqa-canary.app`, so it installs beside `yoqa.app`.
 - `CFBundleIdentifier` stays `ai.yoqa.app`. Electrobun doesn't add the channel to the identifier.

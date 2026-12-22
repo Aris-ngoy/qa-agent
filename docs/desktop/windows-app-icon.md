@@ -15,7 +15,7 @@ Show the Yoqa icon, not Bun's, for the Windows desktop app in Explorer, the task
 
 - `src/bun/features/windows-icon.ts`: `pngsToIco()` packs PNG frames into an `.ico` (PNG-compressed entries), with tests.
 - `scripts/generate-windows-icon.ts`: renders `assets/icon.svg` with resvg at 16–256 px into `assets/icon.ico`. It runs on any OS, and `generate-app-icon.ts` calls it too.
-- `scripts/embed-windows-icon.ts` (`scripts.postBuild`): on Windows builds it embeds `assets/icon.ico` into `<build>/<app>/bin/launcher.exe` and `bun.exe`. It runs before the bundle is packed, so installed apps get the icon as well.
+- `scripts/embed-windows-icon.ts` (`scripts.postBuild`, **removed in Electrobun v2**): on Electrobun 1.18, embedded `assets/icon.ico` via `rcedit`. Electrobun v2 / Hutch handles `build.win.icon` natively and no longer bundles `rcedit` in `node_modules/electrobun`.
 - `electrobun.config.ts`: `win.icon` is now `assets/icon.ico`.
 - `src/bun/features/windows-window-icon.ts`: re-iconing the exe was not enough for the taskbar. electrobun never sends `WM_SETICON`, so Windows kept showing the Bun icon it had cached for `bun.exe`, even after unpinning and relaunching. On startup the app now finds its own visible top-level windows (`FindWindowExW` and `GetWindowThreadProcessId`, through `bun:ffi`), loads `Resources/app.ico`, and sends it as both the big and the small icon. It retries briefly because the native window can appear after the `BrowserWindow` constructor returns.
 

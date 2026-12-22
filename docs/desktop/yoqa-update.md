@@ -80,7 +80,7 @@ What Electrobun leaves behind (`self-extraction/` in its app data folder: macOS 
 Recover by hand when retrying keeps failing:
 
 1. Quit Yoqa.
-2. Open the release page from the banner (or `https://github.com/Aris-ngoy/qa-agent/releases/latest`) and download the installer: macOS `stable-macos-arm64-yoqa.dmg`, Windows `stable-win-x64-yoqa-Setup.zip`.
+2. Open the release page from the banner (or `https://github.com/Aris-ngoy/qa-agent/releases/latest`) and download the installer: macOS `macos-arm64-yoqa.dmg`, Windows `win-x64-yoqa-Setup.zip`.
 3. macOS: drag `yoqa.app` into Applications and replace the old one, then clear quarantine with `xattr -cr /Applications/yoqa.app` ([macOS release](macos-release.md)). Windows: extract the zip and run `yoqa-Setup.exe` ([Windows release](windows-release.md)).
 4. If the next update fails the same way, delete the `self-extraction/` folder above so Yoqa downloads the full archive afresh.
 

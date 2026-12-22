@@ -28,7 +28,7 @@ Customer-equivalent (published CLI, not this repo’s workflow):
 ```yaml
 - uses: oven-sh/setup-bun@v2
   with:
-    bun-version: "1.2.23"
+    bun-version: "1.5.0"
 - uses: actions/setup-node@v4
   with:
     node-version: "22"

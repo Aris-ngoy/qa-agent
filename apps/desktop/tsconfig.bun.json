@@ -1,8 +1,10 @@
 {
-	"extends": "@yoqa/typescript-config/base.json",
+	"extends": ["@yoqa/typescript-config/base.json", "./.hutch/devkit/tsconfig.json"],
 	"compilerOptions": {
-		"lib": ["ES2022"],
+		"lib": ["ES2022", "DOM"],
 		"types": ["bun"],
+		"declaration": false,
+		"declarationMap": false,
 		"noEmit": true,
 		"skipLibCheck": true,
 		"noUnusedLocals": false,

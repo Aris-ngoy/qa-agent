@@ -156,7 +156,7 @@ const mainRPC = BrowserView.defineRPC<DesktopRPC>({
 	},
 });
 
-const mainWindow = new BrowserWindow({
+const mainWindow: BrowserWindow = new BrowserWindow({
 	title: "Yoqa",
 	url: await getMainViewUrl(),
 	// Transparent titlebar so the app canvas paints under the traffic lights

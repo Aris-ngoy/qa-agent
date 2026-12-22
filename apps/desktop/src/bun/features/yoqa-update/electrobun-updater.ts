@@ -9,7 +9,7 @@ function withoutCacheBuster(message: string): string {
 }
 
 /**
- * The controller's `updater`, over Electrobun 1.18's `Updater`. Electrobun reports failures as
+ * The controller's `updater`, over Electrobun's `Updater`. Electrobun reports failures as
  * an `error` string or a status event rather than by throwing, so each step throws here.
  */
 export function createElectrobunYoqaUpdater(failedApply: FailedApplyTracker): YoqaUpdater {

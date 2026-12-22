@@ -20,10 +20,12 @@ describe("packagedRunnerFileCandidates", () => {
 		const cli = packagedRunnerFileCandidates("yoqa", roots);
 
 		expect(runner).toContain("/Apps/Yoqa.app/Contents/MacOS/yoqa-runner");
+		expect(runner).toContain("/Apps/Yoqa.app/Contents/Resources/app/runner/yoqa-runner");
 		expect(runner).toContain(
 			"/Apps/Yoqa.app/Contents/Resources/app.asar.unpacked/runner/yoqa-runner",
 		);
 		expect(cli).toContain("/Apps/Yoqa.app/Contents/MacOS/yoqa");
+		expect(cli).toContain("/Apps/Yoqa.app/Contents/Resources/app/runner/yoqa");
 		expect(cli).toContain("/Apps/Yoqa.app/Contents/Resources/app.asar.unpacked/runner/yoqa");
 	});
 });
@@ -33,6 +35,7 @@ describe("packagedSkillFileCandidates", () => {
 		const paths = packagedSkillFileCandidates("yoqa-testing.tar.gz", [
 			"/Apps/Yoqa.app/Contents/MacOS",
 		]);
+		expect(paths).toContain("/Apps/Yoqa.app/Contents/Resources/app/skills/yoqa-testing.tar.gz");
 		expect(paths).toContain(
 			"/Apps/Yoqa.app/Contents/Resources/app.asar.unpacked/skills/yoqa-testing.tar.gz",
 		);

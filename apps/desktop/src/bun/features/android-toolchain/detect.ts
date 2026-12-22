@@ -48,7 +48,7 @@ export function effectivePath(override: string | null, detected: string | null):
 }
 
 export function detectSdkRoot(options: {
-	env: { ANDROID_HOME?: string; ANDROID_SDK_ROOT?: string };
+	env: NodeJS.ProcessEnv;
 	home: string;
 	platform: NodeJS.Platform;
 	localAppData?: string;
@@ -67,7 +67,7 @@ export function detectSdkRoot(options: {
 }
 
 export function detectJavaHome(options: {
-	env: { JAVA_HOME?: string };
+	env: NodeJS.ProcessEnv;
 	home: string;
 	platform: NodeJS.Platform;
 	pathExists: (path: string) => boolean;

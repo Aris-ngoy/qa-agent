@@ -1,11 +1,43 @@
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { type Plugin, defineConfig } from "vite";
+import { type Alias, type Plugin, defineConfig } from "vite";
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const workspacePackages = path.resolve(rootDir, "../../packages");
+const devkitDir = path.resolve(rootDir, ".hutch/devkit");
+
+/**
+ * Map Electrobun 2.x SDK specifiers to the Hutch-projected `.hutch/devkit` sysroot.
+ * Returns `[]` when the devkit is absent (for example in the stubbed Playwright e2e job,
+ * which replaces `@/app/desktop-rpc` and never imports `electrobun/view`).
+ */
+function electrobunDevkitAliases(devkitRoot: string): Alias[] {
+	const packagePath = path.resolve(devkitRoot, "package.json");
+	if (!existsSync(packagePath)) return [];
+	const apiRoot = path.resolve(devkitRoot, "api");
+	const manifest = JSON.parse(readFileSync(packagePath, "utf8")) as {
+		exports?: Record<string, unknown>;
+	};
+	if (!manifest.exports || Array.isArray(manifest.exports)) return [];
+
+	const aliases: Alias[] = [];
+	for (const [subpath, target] of Object.entries(manifest.exports)) {
+		if ((subpath !== "." && !subpath.startsWith("./")) || typeof target !== "string") continue;
+		if (!target.startsWith("./api/")) continue;
+		const replacement = path.resolve(devkitRoot, target);
+		const rel = path.relative(apiRoot, replacement);
+		if (rel === ".." || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) continue;
+		const specifier = subpath === "." ? "electrobun" : `electrobun/${subpath.slice(2)}`;
+		aliases.push({
+			find: new RegExp(`^${specifier.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`),
+			replacement,
+		});
+	}
+	return aliases;
+}
 
 /** Dev only: print the webview's `devLog`/`devError` lines (sent over the HMR socket) here. */
 function webviewDevLog(): Plugin {
@@ -36,13 +68,21 @@ export default defineConfig({
 	],
 	base: "./",
 	resolve: {
-		// Point at package sources so HMR watches them (not node_modules symlinks)
-		alias: {
-			"@": path.resolve(rootDir, "src/mainview"),
-			"@yoqa/ui/styles.css": path.resolve(workspacePackages, "ui/src/styles.css"),
-			"@yoqa/ui": path.resolve(workspacePackages, "ui/src"),
-			"@yoqa/runner-client": path.resolve(workspacePackages, "runner-client/src"),
-		},
+		// Point at package sources so HMR watches them (not node_modules symlinks),
+		// and map Electrobun 2.x SDK imports to the Hutch-projected `.hutch/devkit`.
+		alias: [
+			...electrobunDevkitAliases(devkitDir),
+			{ find: "@", replacement: path.resolve(rootDir, "src/mainview") },
+			{
+				find: "@yoqa/ui/styles.css",
+				replacement: path.resolve(workspacePackages, "ui/src/styles.css"),
+			},
+			{ find: "@yoqa/ui", replacement: path.resolve(workspacePackages, "ui/src") },
+			{
+				find: "@yoqa/runner-client",
+				replacement: path.resolve(workspacePackages, "runner-client/src"),
+			},
+		],
 	},
 	build: {
 		outDir: "dist",

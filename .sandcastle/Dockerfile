@@ -30,7 +30,7 @@ USER ${AGENT_UID}:${AGENT_GID}
 RUN curl -fsSL https://claude.ai/install.sh | bash
 
 # Install Bun, pinned to the repo's packageManager version
-RUN curl -fsSL https://bun.sh/install | bash -s "bun-v1.2.23" \
+RUN curl -fsSL https://bun.sh/install | bash -s "bun-v1.5.0" \
   && ln -s /home/agent/.bun/bin/bun /home/agent/.local/bin/bun \
   && ln -s /home/agent/.bun/bin/bun /home/agent/.local/bin/bunx
 

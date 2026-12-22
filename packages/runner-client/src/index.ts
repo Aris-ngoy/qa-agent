@@ -627,9 +627,11 @@ export {
 	type WebDevice,
 } from "./web-browsers";
 
+export type FetchLike = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
+
 export type RunnerClientOptions = {
 	baseUrl?: string;
-	fetchImpl?: typeof fetch;
+	fetchImpl?: FetchLike;
 };
 
 const DEFAULT_BASE_URL = "http://127.0.0.1:7420";
@@ -694,8 +696,8 @@ export class RunnerUnreachableError extends Error {
 }
 
 /** Fetch, with a request that got no answer thrown as `RunnerUnreachableError`; an abort stays an abort. */
-function answeredFetch(fetchImpl: typeof fetch): typeof fetch {
-	const wrapped = async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+function answeredFetch(fetchImpl: FetchLike): FetchLike {
+	return async (input, init) => {
 		try {
 			return await fetchImpl(input, init);
 		} catch (error) {
@@ -705,7 +707,6 @@ function answeredFetch(fetchImpl: typeof fetch): typeof fetch {
 			});
 		}
 	};
-	return Object.assign(wrapped, fetchImpl) as typeof fetch;
 }
 
 /** The 428 a connect answers when the App has not accepted the Everyday browser's warning; else null. */
@@ -738,7 +739,7 @@ function uncached(init?: RequestInit): RequestInit {
 
 export class RunnerClient {
 	readonly baseUrl: string;
-	private readonly fetchImpl: typeof fetch;
+	private readonly fetchImpl: FetchLike;
 
 	constructor(options: RunnerClientOptions = {}) {
 		this.baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/$/, "");

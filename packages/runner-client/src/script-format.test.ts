@@ -332,7 +332,7 @@ describe("formatCaseScriptShell run with bash", () => {
 			},
 		});
 		return {
-			exitCode: run.exitCode,
+			exitCode: run.exitCode ?? -1,
 			stderr: run.stderr.toString(),
 			actions: (await Bun.file(logPath).text()).split("\n").filter(Boolean),
 		};

@@ -182,7 +182,7 @@ describe("startYoqaAx", () => {
 	test("stop closes the connection, ends the helper and removes the socket; twice is safe", async () => {
 		const fake = fakeYoqaAx();
 		const ax = await startYoqaAx(UDID, { bin: BIN, spawn: fake.spawn });
-		expect(existsSync(fake.socketPath())).toBe(true);
+		expect(await ax.ping()).toBe("ok");
 		await ax.stop();
 		await ax.stop();
 		expect(fake.closedByRunner()).toBe(true);

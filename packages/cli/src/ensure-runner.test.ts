@@ -40,6 +40,7 @@ describe("packagedYoqaRunnerCandidates", () => {
 	test("includes MacOS and Resources layouts", () => {
 		const paths = packagedYoqaRunnerCandidates(["/Apps/Yoqa.app/Contents/MacOS"], "darwin");
 		expect(paths).toContain("/Apps/Yoqa.app/Contents/MacOS/yoqa-runner");
+		expect(paths).toContain("/Apps/Yoqa.app/Contents/Resources/app/runner/yoqa-runner");
 		expect(paths).toContain(
 			"/Apps/Yoqa.app/Contents/Resources/app.asar.unpacked/runner/yoqa-runner",
 		);
@@ -49,6 +50,7 @@ describe("packagedYoqaRunnerCandidates", () => {
 	test("looks for yoqa-runner.exe on Windows", () => {
 		const paths = packagedYoqaRunnerCandidates([String.raw`C:\Program Files\Yoqa\bin`], "win32");
 		expect(paths).toContain(String.raw`C:\Program Files\Yoqa\bin\yoqa-runner.exe`);
+		expect(paths).toContain(String.raw`C:\Program Files\Yoqa\Resources\app\runner\yoqa-runner.exe`);
 		expect(paths).toContain(String.raw`C:\Program Files\Yoqa\Resources\runner\yoqa-runner.exe`);
 	});
 });
