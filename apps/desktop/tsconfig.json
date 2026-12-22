@@ -1,8 +1,10 @@
 {
 	"extends": "@yoqa/typescript-config/react.json",
 	"compilerOptions": {
+		"noImplicitReturns": false,
 		"paths": {
-			"@/*": ["./src/mainview/*"]
+			"@/*": ["./src/mainview/*"],
+			"electrobun/view": ["./.hutch/devkit/api/browser/index.ts"]
 		}
 	},
 	"include": [

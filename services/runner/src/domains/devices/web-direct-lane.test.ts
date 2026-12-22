@@ -216,6 +216,7 @@ describe("web Direct lane: screencast Frame Feed", () => {
 
 	test("a popup the page opens is what the Stream shows, at the session's preset", async () => {
 		const { browser, session } = await attach();
+		const stream = await watch(session);
 		await readMjpegFrames((await watch(session)).response, 1);
 		const popup = browser.openPage("https://accounts.example.com/signin", {
 			fromFrontPage: true,
@@ -225,6 +226,7 @@ describe("web Direct lane: screencast Frame Feed", () => {
 		const frames = await readMjpegFrames((await watch(session)).response, 2);
 		for (const frame of frames) expect(jpegSize(frame)).toEqual(VIEWPORT);
 		expect(browser.screencasting("page-1")).toBe(false);
+		stream.hangUp();
 		await session.quit();
 	});
 
@@ -297,6 +299,7 @@ describe("web Direct lane: the screen-changed signal", () => {
 
 	test("a scroll raises it through the frame the page paints", async () => {
 		const { browser, session, changes } = await attachCountingChanges({ still: true });
+		const stream = await watch(session);
 		await readMjpegFrames((await watch(session)).response, 1);
 		const before = await settledChanges(changes);
 		// A still page paints nothing more, so nothing more is signalled.
@@ -304,6 +307,7 @@ describe("web Direct lane: the screen-changed signal", () => {
 		expect(changes()).toBe(before);
 		browser.scroll({ x: 0, y: 300 });
 		expect(await eventually(() => changes() > before)).toBe(true);
+		stream.hangUp();
 		await session.quit();
 	});
 
@@ -314,6 +318,7 @@ describe("web Direct lane: the screen-changed signal", () => {
 			pageHeight: 2000,
 			nodes: [button],
 		});
+		const stream = await watch(session);
 		await readMjpegFrames((await watch(session)).response, 1);
 		const before = await settledChanges(changes);
 		browser.scroll({ x: 0, y: 300 });
@@ -321,6 +326,7 @@ describe("web Direct lane: the screen-changed signal", () => {
 		const pay = (await getScreen(session)).elements?.find((element) => element.label === "Pay");
 		// 200 CSS pixels from the top of an 800-pixel viewport is 250 of 1000.
 		expect(pay?.y).toBe(250);
+		stream.hangUp();
 		await session.quit();
 	});
 

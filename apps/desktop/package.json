@@ -4,14 +4,15 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"dev": "vite build && concurrently -k -n vite,app -c green,magenta \"vite --port 5173\" \"bun run dev:app\"",
+		"prepare:electrobun": "electrobun prepare",
+		"dev": "bun run prepare:electrobun && vite build && concurrently -k -n vite,app -c green,magenta \"vite --port 5173\" \"bun run dev:app\"",
 		"dev:app": "bun scripts/wait-for-vite.ts && YOQA_REPO_ROOT=$(cd ../.. && pwd) electrobun dev --watch",
-		"start": "vite build && YOQA_REPO_ROOT=$(cd ../.. && pwd) electrobun dev",
-		"build": "vite build && electrobun build --env=canary",
-		"build:release": "vite build && electrobun build --env=stable",
+		"start": "bun run prepare:electrobun && vite build && YOQA_REPO_ROOT=$(cd ../.. && pwd) electrobun dev",
+		"build": "bun run prepare:electrobun && vite build && electrobun build --env=canary",
+		"build:release": "bun run prepare:electrobun && vite build && electrobun build --env=stable",
 		"build:runner": "bun scripts/build-runner-sidecar.ts",
 		"icons": "bun scripts/generate-app-icon.ts",
-		"check": "tsc --noEmit",
+		"check": "bun run prepare:electrobun && tsc --noEmit && tsc -p tsconfig.bun.json --noEmit",
 		"e2e": "playwright test"
 	},
 	"dependencies": {
@@ -27,7 +28,7 @@
 		"@tanstack/react-router": "^1.121.34",
 		"@yoqa/runner-client": "workspace:*",
 		"@yoqa/ui": "workspace:*",
-		"electrobun": "^1.16.0",
+		"electrobun": "^2.0.8",
 		"react": "19.2.8",
 		"react-dom": "19.2.8",
 		"react-hook-form": "^7.82.0"
@@ -36,7 +37,7 @@
 		"@playwright/test": "1.64.1",
 		"@resvg/resvg-js": "^2.6.2",
 		"@tailwindcss/vite": "^4.1.18",
-		"@types/bun": "^1.2.18",
+		"@types/bun": "^1.5.0",
 		"@types/react": "^19.2.7",
 		"@types/react-dom": "^19.2.4",
 		"@vitejs/plugin-react": "^4.7.0",

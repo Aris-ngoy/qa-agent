@@ -32,8 +32,10 @@ export function packagedRunnerFileCandidates(
 	for (const root of roots) {
 		paths.push(
 			join(root, fileName),
+			join(root, "../Resources/app/runner", fileName),
 			join(root, "../Resources/app.asar.unpacked/runner", fileName),
 			join(root, "../Resources/runner", fileName),
+			join(root, "Resources/app/runner", fileName),
 			join(root, "Resources/app.asar.unpacked/runner", fileName),
 			join(root, "Resources/runner", fileName),
 		);
@@ -49,8 +51,10 @@ export function packagedSkillFileCandidates(
 	const paths: string[] = [];
 	for (const root of roots) {
 		paths.push(
+			join(root, "../Resources/app/skills", fileName),
 			join(root, "../Resources/app.asar.unpacked/skills", fileName),
 			join(root, "../Resources/skills", fileName),
+			join(root, "Resources/app/skills", fileName),
 			join(root, "Resources/app.asar.unpacked/skills", fileName),
 			join(root, "Resources/skills", fileName),
 		);

@@ -12,6 +12,7 @@
 			"**/.turbo/**",
 			"**/build/**",
 			"**/.build/**",
+			"**/.hutch/**",
 			"**/view-transition-types.css",
 			"examples/expo-demo/**",
 			"apps/video/**",

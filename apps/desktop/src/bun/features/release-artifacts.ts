@@ -44,9 +44,11 @@ export type ReleaseFiles =
 
 /**
  * Pick a platform's release files out of Electrobun's `artifacts/` folder and check that
- * everything a Yoqa update needs is there. Names follow Electrobun 1.18's flat scheme:
- * `<channel>-<os>-<arch>-<file>`, with `-canary` added to the app's own file names, and the
- * patch named after the previous release's hash (`<prefix>-<hash>.patch`).
+ * everything a Yoqa update needs is there. Names follow Electrobun 2's flat scheme:
+ * - updater files use `<channel>-<os>-<arch>-<file>` (`.tar.zst`, `update.json`, `checksum.json`,
+ *   and `<prefix>-<previous-hash>.patch`),
+ * - stable installers drop the channel prefix (`<os>-<arch>-<file>`), while canary installers
+ *   keep `canary-<os>-<arch>-` and add `-canary` to the app's own file names.
  */
 export function collectReleaseFiles(input: {
 	channel: ReleaseChannel;
@@ -55,21 +57,27 @@ export function collectReleaseFiles(input: {
 	artifacts: string[];
 }): ReleaseFiles {
 	const prefix = `${input.channel}-${input.platform}`;
+	const installerPrefix = input.channel === "stable" ? input.platform : prefix;
 	const suffix = input.channel === "stable" ? "" : `-${input.channel}`;
 	const appFileName = `${APP_NAME}${suffix}`;
 	const named =
 		input.platform === "macos-arm64"
 			? {
-					installer: `${prefix}-${appFileName}.dmg`,
+					installer: `${installerPrefix}-${appFileName}.dmg`,
 					archive: `${prefix}-${appFileName}.app.tar.zst`,
 					launch: `${appFileName}.app`,
 				}
 			: {
-					installer: `${prefix}-${APP_NAME}-Setup${suffix}.zip`,
+					installer: `${installerPrefix}-${APP_NAME}-Setup${suffix}.zip`,
 					archive: `${prefix}-${appFileName}.tar.zst`,
 					launch: `${APP_NAME}-Setup${suffix}.exe`,
 				};
-	const required = [named.installer, named.archive, `${prefix}-update.json`];
+	const required = [
+		named.installer,
+		named.archive,
+		`${prefix}-update.json`,
+		`${prefix}-checksum.json`,
+	];
 
 	const missing = required.filter((name) => !input.artifacts.includes(name));
 	if (missing.length > 0) {

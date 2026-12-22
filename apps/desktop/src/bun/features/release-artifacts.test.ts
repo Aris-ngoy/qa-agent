@@ -30,37 +30,40 @@ describe("releaseBuildFor", () => {
 });
 
 describe("collectReleaseFiles", () => {
-	test("stable macOS: the DMG, archive, update.json and the patch from the previous release", () => {
+	test("stable macOS: the DMG, archive, update.json, checksum.json and the patch from the previous release", () => {
 		const result = collectReleaseFiles({
 			channel: "stable",
 			platform: "macos-arm64",
 			requirePatch: true,
 			artifacts: [
-				"stable-macos-arm64-yoqa.dmg",
+				"macos-arm64-yoqa.dmg",
 				"stable-macos-arm64-yoqa.app.tar.zst",
 				"stable-macos-arm64-update.json",
+				"stable-macos-arm64-checksum.json",
 				"stable-macos-arm64-9f2c1e.patch",
 			],
 		});
 		expect(result).toEqual({
 			ok: true,
 			files: [
-				"stable-macos-arm64-yoqa.dmg",
+				"macos-arm64-yoqa.dmg",
 				"stable-macos-arm64-yoqa.app.tar.zst",
 				"stable-macos-arm64-update.json",
+				"stable-macos-arm64-checksum.json",
 				"stable-macos-arm64-9f2c1e.patch",
 			],
 			patch: "stable-macos-arm64-9f2c1e.patch",
-			installer: "stable-macos-arm64-yoqa.dmg",
+			installer: "macos-arm64-yoqa.dmg",
 			launch: "yoqa.app",
 			warnings: [],
 		});
 	});
 
 	const stableMacFiles = [
-		"stable-macos-arm64-yoqa.dmg",
+		"macos-arm64-yoqa.dmg",
 		"stable-macos-arm64-yoqa.app.tar.zst",
 		"stable-macos-arm64-update.json",
+		"stable-macos-arm64-checksum.json",
 	];
 
 	test("a stable tag build without the patch fails", () => {
@@ -86,27 +89,29 @@ describe("collectReleaseFiles", () => {
 		expect(result.ok && result.warnings).toHaveLength(1);
 	});
 
-	test("stable Windows: the Setup zip, archive, update.json and patch", () => {
+	test("stable Windows: the Setup zip, archive, update.json, checksum.json and patch", () => {
 		const result = collectReleaseFiles({
 			channel: "stable",
 			platform: "win-x64",
 			requirePatch: true,
 			artifacts: [
-				"stable-win-x64-yoqa-Setup.zip",
+				"win-x64-yoqa-Setup.zip",
 				"stable-win-x64-yoqa.tar.zst",
 				"stable-win-x64-update.json",
+				"stable-win-x64-checksum.json",
 				"stable-win-x64-4a7b.patch",
 			],
 		});
 		expect(result).toMatchObject({
 			ok: true,
 			files: [
-				"stable-win-x64-yoqa-Setup.zip",
+				"win-x64-yoqa-Setup.zip",
 				"stable-win-x64-yoqa.tar.zst",
 				"stable-win-x64-update.json",
+				"stable-win-x64-checksum.json",
 				"stable-win-x64-4a7b.patch",
 			],
-			installer: "stable-win-x64-yoqa-Setup.zip",
+			installer: "win-x64-yoqa-Setup.zip",
 			launch: "yoqa-Setup.exe",
 		});
 	});
@@ -120,6 +125,7 @@ describe("collectReleaseFiles", () => {
 				"canary-macos-arm64-yoqa-canary.dmg",
 				"canary-macos-arm64-yoqa-canary.app.tar.zst",
 				"canary-macos-arm64-update.json",
+				"canary-macos-arm64-checksum.json",
 			],
 		});
 		expect(mac).toEqual({
@@ -128,6 +134,7 @@ describe("collectReleaseFiles", () => {
 				"canary-macos-arm64-yoqa-canary.dmg",
 				"canary-macos-arm64-yoqa-canary.app.tar.zst",
 				"canary-macos-arm64-update.json",
+				"canary-macos-arm64-checksum.json",
 			],
 			patch: null,
 			installer: "canary-macos-arm64-yoqa-canary.dmg",
@@ -143,6 +150,7 @@ describe("collectReleaseFiles", () => {
 				"canary-win-x64-yoqa-Setup-canary.zip",
 				"canary-win-x64-yoqa-canary.tar.zst",
 				"canary-win-x64-update.json",
+				"canary-win-x64-checksum.json",
 			],
 		});
 		expect(win).toMatchObject({
@@ -153,16 +161,17 @@ describe("collectReleaseFiles", () => {
 		});
 	});
 
-	test("a missing installer, archive or update.json always fails", () => {
+	test("a missing installer, archive, update.json or checksum.json always fails", () => {
 		const result = collectReleaseFiles({
 			channel: "stable",
 			platform: "win-x64",
 			requirePatch: false,
-			artifacts: ["stable-win-x64-yoqa-Setup.zip", "stable-win-x64-update.json"],
+			artifacts: ["win-x64-yoqa-Setup.zip", "stable-win-x64-update.json"],
 		});
 		expect(result).toEqual({
 			ok: false,
-			error: "Missing stable-win-x64 release files: stable-win-x64-yoqa.tar.zst",
+			error:
+				"Missing stable-win-x64 release files: stable-win-x64-yoqa.tar.zst, stable-win-x64-checksum.json",
 		});
 	});
 

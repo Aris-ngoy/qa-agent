@@ -6,7 +6,7 @@ const ENTRY_BYTES = 16;
 
 /**
  * Pack PNG frames into a Windows `.ico` (Vista+ PNG-compressed entries).
- * Used for `build.win.icon`: electrobun copies it as `Resources/app.ico` and rcedit embeds
+ * Used for `build.win.icon`: Hutch embeds it into the Windows binaries and copies it to `Resources/app.ico`.
  * it into the exes, and both need a real ICO, not a renamed PNG.
  */
 export function pngsToIco(frames: IcoFrame[]): Uint8Array {

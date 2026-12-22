@@ -16,7 +16,7 @@ Ship an unsigned Windows x64 installer on the same `v*` GitHub Release as the ma
 
 - `executableFileName()` in [`packaged-resources.ts`](../../apps/desktop/src/bun/features/packaged-resources.ts): `yoqa-runner.exe` / `yoqa.exe` on Windows, unchanged elsewhere. It is used by:
   - [`build-runner-sidecar.ts`](../../apps/desktop/scripts/build-runner-sidecar.ts): compile output names. On Windows, archives are packed with the system bsdtar (`%SystemRoot%\System32\tar.exe`), because Git's GNU tar can sit first on PATH and treats `C:\…` as a remote host.
-  - [`electrobun.config.ts`](../../apps/desktop/electrobun.config.ts): `copy` and `asarUnpack` entries. zig-asar unpacks exact paths only.
+  - [`electrobun.config.ts`](../../apps/desktop/electrobun.config.ts): `copy` entries (Electrobun v2 places them under `Resources/app/`).
   - Runner sidecar and the CLI lookup, so the packaged app finds the `.exe` binaries.
 - Runner sidecar PATH now joins with `path.delimiter` (`;` on Windows) instead of `:`.
 - Workflow triggers: `v*` tag (build + publish), `workflow_dispatch` and `pull_request` on packaging files (build only; the owner-only gate is skipped for PRs because they publish nothing and use no secrets).
@@ -26,12 +26,13 @@ Expected artifacts (stable x64):
 
 | File | Role |
 |------|------|
-| `apps/desktop/artifacts/stable-win-x64-yoqa-Setup.zip` | Primary download (`yoqa-Setup.exe` + `.installer/` payload) |
+| `apps/desktop/artifacts/win-x64-yoqa-Setup.zip` | Primary download (`yoqa-Setup.exe` + `.installer/` payload) |
 | `apps/desktop/artifacts/stable-win-x64-yoqa.tar.zst` | Yoqa update full download / archive |
 | `apps/desktop/artifacts/stable-win-x64-update.json` | Channel metadata (`version`, `hash`) the updater checks |
+| `apps/desktop/artifacts/stable-win-x64-checksum.json` | Archive integrity sidecar (`hash`, `tarSha256`, `tarSize`) |
 | `apps/desktop/artifacts/stable-win-x64-<previous-hash>.patch` | Yoqa update delta patch from the previous release (`<previous-hash>` = `hash` in the latest published `stable-win-x64-update.json`) |
 
-Canary (`v*-*` tags): `canary-win-x64-yoqa-Setup-canary.zip` (holds `yoqa-Setup-canary.exe`), `canary-win-x64-yoqa-canary.tar.zst`, `canary-win-x64-update.json`, no patch. It installs under `%LOCALAPPDATA%\ai.yoqa.app\canary\`, beside stable's `…\stable\`.
+Canary (`v*-*` tags): `canary-win-x64-yoqa-Setup-canary.zip` (holds `yoqa-Setup-canary.exe`), `canary-win-x64-yoqa-canary.tar.zst`, `canary-win-x64-update.json`, `canary-win-x64-checksum.json`, no patch. It installs under `%LOCALAPPDATA%\ai.yoqa.app\canary\`, beside stable's `…\stable\`.
 
 ## How to verify
 
