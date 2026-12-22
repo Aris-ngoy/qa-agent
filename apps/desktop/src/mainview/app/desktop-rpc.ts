@@ -8,6 +8,7 @@ import type {
 } from "../../shared/cli-environment";
 import type { IosToolchainPreferences, IosToolchainSnapshot } from "../../shared/ios-toolchain";
 import type { DesktopRPC, EnsureLocalServicesResult, WindowState } from "../../shared/rpc";
+import type { ShellNavPath, ShellSyncState } from "../../shared/shell";
 import type {
 	YoqaUpdateSettings,
 	YoqaUpdateStatus,
@@ -47,6 +48,8 @@ export type DesktopRpcClient = {
 		restartForYoqaUpdate: () => Promise<{ ok: true }>;
 		getYoqaUpdateSettings: () => Promise<YoqaUpdateSettings>;
 		setYoqaUpdateSettings: (params: YoqaUpdateSettings) => Promise<YoqaUpdateSettings>;
+		syncShellState: (params: ShellSyncState) => Promise<{ ok: true }>;
+		toggleNativeSidebar: () => Promise<{ collapsed: boolean }>;
 	};
 };
 
@@ -56,12 +59,39 @@ export async function openExternalUrl(url: string): Promise<void> {
 }
 
 const yoqaUpdateListeners = new Set<(status: YoqaUpdateStatus) => void>();
+const shellNavigateListeners = new Set<(to: ShellNavPath) => void>();
+const shellSelectAppListeners = new Set<(appId: string) => void>();
+const shellOpenAddAppListeners = new Set<() => void>();
 
 /** Hear every Yoqa update snapshot the Bun host pushes. Returns the unsubscribe. */
 export function onYoqaUpdateStatus(listener: (status: YoqaUpdateStatus) => void): () => void {
 	yoqaUpdateListeners.add(listener);
 	return () => {
 		yoqaUpdateListeners.delete(listener);
+	};
+}
+
+/** Hear navigation requests from the native Electrobun UI sidebar. */
+export function onShellNavigate(listener: (to: ShellNavPath) => void): () => void {
+	shellNavigateListeners.add(listener);
+	return () => {
+		shellNavigateListeners.delete(listener);
+	};
+}
+
+/** Hear workspace selection changes from the native Electrobun UI sidebar. */
+export function onShellSelectApp(listener: (appId: string) => void): () => void {
+	shellSelectAppListeners.add(listener);
+	return () => {
+		shellSelectAppListeners.delete(listener);
+	};
+}
+
+/** Hear "Add application" clicks from the native Electrobun UI sidebar. */
+export function onShellOpenAddApp(listener: () => void): () => void {
+	shellOpenAddAppListeners.add(listener);
+	return () => {
+		shellOpenAddAppListeners.delete(listener);
 	};
 }
 
@@ -72,6 +102,15 @@ const rpc = Electroview.defineRPC<DesktopRPC>({
 		messages: {
 			yoqaUpdateStatus: (status) => {
 				for (const listener of yoqaUpdateListeners) listener(status);
+			},
+			shellNavigate: ({ to }) => {
+				for (const listener of shellNavigateListeners) listener(to);
+			},
+			shellSelectApp: ({ appId }) => {
+				for (const listener of shellSelectAppListeners) listener(appId);
+			},
+			shellOpenAddApp: () => {
+				for (const listener of shellOpenAddAppListeners) listener();
 			},
 		},
 	},

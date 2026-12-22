@@ -1,3 +1,5 @@
+import { getDesktopRpc } from "@/app/desktop-rpc";
+import { isNativeShell } from "@/app/native-shell";
 import { sidebarStore } from "@/features/settings/data/state/sidebar";
 import { useValue } from "@legendapp/state/react";
 import { useEffect } from "react";
@@ -18,6 +20,12 @@ export function useSidebarShortcut(): void {
 		const onKeyDown = (event: KeyboardEvent) => {
 			if (event.repeat || event.isComposing || !isToggleShortcut(event)) return;
 			event.preventDefault();
+			if (isNativeShell()) {
+				void getDesktopRpc()
+					.request.toggleNativeSidebar()
+					.catch(() => {});
+				return;
+			}
 			sidebarStore.toggle();
 		};
 		window.addEventListener("keydown", onKeyDown);

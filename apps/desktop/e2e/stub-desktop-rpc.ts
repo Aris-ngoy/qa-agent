@@ -23,6 +23,8 @@ const answers: Record<string, unknown> = {
 	},
 	getYoqaUpdateSettings: { autoCheck: true },
 	setYoqaUpdateSettings: { autoCheck: true },
+	syncShellState: { ok: true },
+	toggleNativeSidebar: { collapsed: false },
 };
 
 const client = {
@@ -49,5 +51,17 @@ export async function openExternalUrl(_url: string): Promise<void> {}
 
 /** No host pushes Yoqa update snapshots in the e2e webview. */
 export function onYoqaUpdateStatus(): () => void {
+	return () => {};
+}
+
+export function onShellNavigate(): () => void {
+	return () => {};
+}
+
+export function onShellSelectApp(): () => void {
+	return () => {};
+}
+
+export function onShellOpenAddApp(): () => void {
 	return () => {};
 }

@@ -15,6 +15,8 @@ export type StoredSettings = {
 	yoqaUpdate?: Partial<YoqaUpdateSettings>;
 	/** The Yoqa update the last session quit to apply; null once the next launch has read it. */
 	yoqaUpdatePendingApply?: PendingYoqaApply | null;
+	/** Whether the native Electrobun UI sidebar is collapsed to its icon rail. */
+	sidebarCollapsed?: boolean;
 };
 
 export async function readStoredSettings(): Promise<StoredSettings> {

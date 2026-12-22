@@ -6,6 +6,7 @@ import type {
 	OpenPathResult,
 } from "./cli-environment";
 import type { IosToolchainPreferences, IosToolchainSnapshot } from "./ios-toolchain";
+import type { ShellNavPath, ShellSyncState } from "./shell";
 import type { YoqaUpdateSettings, YoqaUpdateStatus, YoqaVersionInfo } from "./yoqa-update";
 
 export type EnsureLocalServicesResult = {
@@ -152,6 +153,16 @@ export type DesktopRPC = {
 				params: YoqaUpdateSettings;
 				response: YoqaUpdateSettings;
 			};
+			/** Sync webview route, theme, apps, and live-run state to the native Electrobun UI shell. */
+			syncShellState: {
+				params: ShellSyncState;
+				response: { ok: true };
+			};
+			/** Toggle the native Electrobun UI sidebar (for example on ⌘B while focus is in the webview). */
+			toggleNativeSidebar: {
+				params: undefined;
+				response: { collapsed: boolean };
+			};
 		};
 		messages: {
 			log: { msg: string };
@@ -162,6 +173,12 @@ export type DesktopRPC = {
 		messages: {
 			/** Pushed by the Yoqa update controller on every change. */
 			yoqaUpdateStatus: YoqaUpdateStatus;
+			/** Pushed by the native Electrobun UI sidebar when the user picks a route. */
+			shellNavigate: { to: ShellNavPath };
+			/** Pushed by the native Electrobun UI workspace picker when the user switches apps. */
+			shellSelectApp: { appId: string };
+			/** Pushed by the native Electrobun UI sidebar when the user clicks Add application. */
+			shellOpenAddApp: Record<string, never>;
 		};
 	};
 };
