@@ -49,7 +49,7 @@ export const YOQA_SHELL_CSS = /* css */ `
 		overflow: hidden;
 		font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
 		color: var(--on-surface);
-		background: var(--bg);
+		background: var(--splash);
 	}
 
 	/* Dark theme */
@@ -246,6 +246,10 @@ export const YOQA_SHELL_CSS = /* css */ `
 		display: flex;
 		gap: 12px;
 		padding: 0 12px 12px 12px;
+	}
+
+	.dashboard.is-hidden {
+		display: none;
 	}
 
 	/* --- Floating sidebar card --- */

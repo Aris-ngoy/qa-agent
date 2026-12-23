@@ -191,12 +191,16 @@ if (useGpuShell) {
 			rpc: mainRPC,
 			docsUrl: DOCS_QUICKSTART_URL,
 			initialSidebarCollapsed: storedSettings.sidebarCollapsed === true,
+			initialTheme: storedSettings.shellTheme ?? "dark",
 			initialUpdateStatus: yoqaUpdates.status(),
 			startServices: async () => {
 				await ensureLocalServices();
 			},
 			onPersistSidebarCollapsed: (collapsed) => {
 				void patchStoredSettings({ sidebarCollapsed: collapsed });
+			},
+			onPersistTheme: (shellTheme) => {
+				void patchStoredSettings({ shellTheme });
 			},
 			onNavigate: (to) => {
 				try {

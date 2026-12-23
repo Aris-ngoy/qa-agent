@@ -17,6 +17,8 @@ export type StoredSettings = {
 	yoqaUpdatePendingApply?: PendingYoqaApply | null;
 	/** Whether the native Electrobun UI sidebar is collapsed to its icon rail. */
 	sidebarCollapsed?: boolean;
+	/** Last resolved effective theme from the webview so the GPU shell matches before first sync. */
+	shellTheme?: "light" | "dark";
 };
 
 export async function readStoredSettings(): Promise<StoredSettings> {

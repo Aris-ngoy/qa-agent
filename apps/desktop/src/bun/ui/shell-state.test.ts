@@ -17,8 +17,13 @@ describe("splashPresentationFor", () => {
 			isError: false,
 		});
 		expect(splashPresentationFor("checking", null)).toEqual({
-			progress: 70,
+			progress: 65,
 			statusText: "Checking the local runner...",
+			isError: false,
+		});
+		expect(splashPresentationFor("loading", null)).toEqual({
+			progress: 85,
+			statusText: "Loading workspace...",
 			isError: false,
 		});
 		expect(splashPresentationFor("ready", null)).toEqual({

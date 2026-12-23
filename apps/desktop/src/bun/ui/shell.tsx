@@ -10,7 +10,7 @@ import {
 	memo,
 	signal,
 } from "electrobun/main/ui";
-import type { ShellNavPath, ShellSyncState } from "../../shared/shell";
+import type { ShellNavPath, ShellSyncState, ShellTheme } from "../../shared/shell";
 import type { YoqaUpdateStatus } from "../../shared/yoqa-update";
 import {
 	type BootPhase,
@@ -193,9 +193,11 @@ export type YoqaGpuShellOptions = {
 	rpc: NonNullable<ConstructorParameters<typeof BrowserView>[0]>["rpc"];
 	docsUrl: string;
 	initialSidebarCollapsed: boolean;
+	initialTheme: ShellTheme;
 	initialUpdateStatus: YoqaUpdateStatus;
 	startServices: () => Promise<void>;
 	onPersistSidebarCollapsed: (collapsed: boolean) => void;
+	onPersistTheme: (theme: ShellTheme) => void;
 	onNavigate: (to: ShellNavPath) => void;
 	onSelectApp: (appId: string) => void;
 	onOpenAddApp: () => void;
@@ -224,7 +226,7 @@ export function mountYoqaGpuShell(options: YoqaGpuShellOptions): YoqaGpuShellHan
 	const [collapsed, setCollapsed] = signal(options.initialSidebarCollapsed);
 	const [syncState, setSyncState] = signal<ShellSyncState>({
 		activePath: "/",
-		theme: "light",
+		theme: options.initialTheme,
 		apps: [],
 		selectedAppId: null,
 		isRunLive: false,
@@ -246,8 +248,20 @@ export function mountYoqaGpuShell(options: YoqaGpuShellOptions): YoqaGpuShellHan
 	});
 	const appInitials = memo(() => shellAppInitials(appLabel()));
 
+	let contentSlotEl: UINode | null = null;
 	let contentView: BrowserView | null = null;
 	let stopAnchor: (() => void) | null = null;
+	let resolveWebviewReady: (() => void) | null = null;
+	let webviewReadyResolved = false;
+	const markWebviewReady = () => {
+		if (webviewReadyResolved) return;
+		webviewReadyResolved = true;
+		resolveWebviewReady?.();
+		resolveWebviewReady = null;
+	};
+	const webviewReady = new Promise<void>((resolve) => {
+		resolveWebviewReady = resolve;
+	});
 
 	const uiWindow = createUIWindow({
 		title: "Yoqa",
@@ -256,6 +270,8 @@ export function mountYoqaGpuShell(options: YoqaGpuShellOptions): YoqaGpuShellHan
 		x: 80,
 		y: 80,
 		titleBarStyle: "hiddenInset",
+		background: "#14131c",
+		dark: options.initialTheme === "dark",
 		css: YOQA_SHELL_CSS,
 	});
 
@@ -301,6 +317,25 @@ export function mountYoqaGpuShell(options: YoqaGpuShellOptions): YoqaGpuShellHan
 		}
 	});
 
+	const ensureContentViewMounted = () => {
+		if (!contentView) {
+			contentView = new BrowserView({
+				windowId: gpuWindow.id,
+				url: options.webviewUrl,
+				frame: { x: -10, y: -10, width: 1, height: 1 },
+				autoResize: false,
+				rpc: options.rpc,
+			});
+			contentView.on("dom-ready", () => {
+				// Fallback if RPC takes longer than DOM load so splash never stalls.
+				setTimeout(markWebviewReady, 400);
+			});
+		}
+		if (contentSlotEl && !stopAnchor) {
+			stopAnchor = ui.anchor(contentSlotEl, contentView);
+		}
+	};
+
 	let bootToken = 0;
 	const runBoot = () => {
 		const token = ++bootToken;
@@ -310,9 +345,14 @@ export function mountYoqaGpuShell(options: YoqaGpuShellOptions): YoqaGpuShellHan
 			try {
 				await options.startServices();
 				if (token !== bootToken) return;
-				setBootPhase("checking");
+				setBootPhase("loading");
+				ensureContentViewMounted();
+				// Keep the GPU splash visible while the hidden BrowserView loads Vite/React
+				// so the user never sees a blank white WKWebView flash.
+				await Promise.race([webviewReady, Bun.sleep(4_000)]);
+				if (token !== bootToken) return;
 				setBootPhase("ready");
-				await Bun.sleep(250);
+				await Bun.sleep(150);
 				if (token !== bootToken) return;
 				setBootReady(true);
 			} catch (error) {
@@ -324,17 +364,10 @@ export function mountYoqaGpuShell(options: YoqaGpuShellOptions): YoqaGpuShellHan
 	};
 
 	const attachContentView = (el: UINode) => {
-		if (!contentView) {
-			contentView = new BrowserView({
-				windowId: gpuWindow.id,
-				url: options.webviewUrl,
-				frame: { x: 0, y: 0, width: 1, height: 1 },
-				autoResize: false,
-				rpc: options.rpc,
-			});
+		contentSlotEl = el;
+		if (contentView && !stopAnchor) {
+			stopAnchor = ui.anchor(el, contentView);
 		}
-		stopAnchor?.();
-		stopAnchor = ui.anchor(el, contentView);
 	};
 
 	const handleRestartUpdate = () => {
@@ -705,15 +738,17 @@ export function mountYoqaGpuShell(options: YoqaGpuShellOptions): YoqaGpuShellHan
 					</Show>
 				</div>
 
-				<Show fallback={<BootSplash />} when={live(bootReady)}>
-					<div class="dashboard">
-						<Sidebar />
-						<div class="main-column">
-							<UpdateBanner />
-							<div class="content-slot" ref={attachContentView} />
-						</div>
-					</div>
+				<Show when={live(() => !bootReady())}>
+					<BootSplash />
 				</Show>
+
+				<div class={live(() => (bootReady() ? "dashboard" : "dashboard is-hidden"))}>
+					<Sidebar />
+					<div class="main-column">
+						<UpdateBanner />
+						<div class="content-slot" ref={attachContentView} />
+					</div>
+				</div>
 			</div>
 		);
 	}
@@ -740,8 +775,13 @@ export function mountYoqaGpuShell(options: YoqaGpuShellOptions): YoqaGpuShellHan
 		window: gpuWindow,
 		ui,
 		applySyncState: (next) => {
+			const prevTheme = syncState().theme;
 			setSyncState(next);
 			ui.setDark(next.theme === "dark");
+			if (next.theme !== prevTheme) {
+				options.onPersistTheme(next.theme);
+			}
+			markWebviewReady();
 		},
 		setUpdateStatus: (status) => {
 			setUpdateStatus(status);

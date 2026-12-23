@@ -1,7 +1,7 @@
 import type { ShellAppSummary, ShellNavPath } from "../../shared/shell";
 import { YOQA_RELEASES_URL, type YoqaUpdateStatus } from "../../shared/yoqa-update";
 
-export type BootPhase = "starting" | "checking" | "ready" | "error";
+export type BootPhase = "starting" | "checking" | "loading" | "ready" | "error";
 
 export type SplashPresentation = {
 	progress: number;
@@ -17,7 +17,9 @@ export function splashPresentationFor(
 		case "starting":
 			return { progress: 30, statusText: "Starting local services...", isError: false };
 		case "checking":
-			return { progress: 70, statusText: "Checking the local runner...", isError: false };
+			return { progress: 65, statusText: "Checking the local runner...", isError: false };
+		case "loading":
+			return { progress: 85, statusText: "Loading workspace...", isError: false };
 		case "ready":
 			return { progress: 100, statusText: "Ready", isError: false };
 		case "error":
