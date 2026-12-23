@@ -94,7 +94,7 @@ export default defineConfig({
 		watch: {
 			// electrobun writes temp `.bun-build` files and its build output next to this config;
 			// Windows locks them while they are written, and watching them crashes Vite with EBUSY.
-			ignored: ["**/*.bun-build", "**/build/**"],
+			ignored: ["**/*.bun-build", "**/build/**", "**/.hutch/**", "**/.cottontail-tmp/**"],
 		},
 		fs: {
 			// Monorepo: deps are hoisted to the repo root node_modules

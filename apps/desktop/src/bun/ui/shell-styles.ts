@@ -327,12 +327,29 @@ export const YOQA_SHELL_CSS = /* css */ `
 	}
 
 	/* Workspace selector */
-	.workspace-box {
+	.workspace-btn {
 		margin: 14px 0;
-		padding: 8px 10px;
+		width: 100%;
+		padding: 10px 12px;
 		border-radius: var(--radius);
 		border: 1px solid var(--sidebar-card-border);
 		background: var(--sidebar-card);
+		color: var(--sidebar-fg);
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		text-align: left;
+		cursor: pointer;
+		transition: background-color 0.14s, border-color 0.14s;
+		&:hover {
+			background: var(--sidebar-hover);
+			border-color: rgba(255, 255, 255, 0.24);
+		}
+	}
+
+	.workspace-copy {
+		flex: 1;
+		min-width: 0;
 		display: flex;
 		flex-direction: column;
 		gap: 2px;
@@ -344,16 +361,22 @@ export const YOQA_SHELL_CSS = /* css */ `
 		color: var(--sidebar-muted);
 	}
 
-	.workspace-select {
-		width: 100%;
-		border: none;
-		background: transparent;
-		color: var(--sidebar-fg);
+	.workspace-name {
 		font-size: 13px;
+		line-height: 18px;
 		font-weight: 500;
-		padding: 2px 0;
-		outline: none;
-		cursor: pointer;
+		color: var(--sidebar-fg);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.workspace-chevron {
+		flex-shrink: 0;
+		color: var(--sidebar-muted);
+		display: flex;
+		align-items: center;
+		justify-content: center;
 	}
 
 	.workspace-avatar-btn {

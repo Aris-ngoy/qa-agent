@@ -1,7 +1,6 @@
 /** @jsxImportSource electrobun/main/ui */
 import { BrowserView, ContextMenu, type GpuWindow, Utils } from "electrobun/main";
 import {
-	For,
 	Show,
 	type UI,
 	type UIEvent,
@@ -23,7 +22,6 @@ import {
 } from "./shell-state";
 import { YOQA_SHELL_CSS } from "./shell-styles";
 
-const ADD_APP_SELECT_VALUE = "__yoqa_add_app__";
 const CONTEXT_SELECT_PREFIX = "yoqa-shell-select-app:";
 const CONTEXT_ADD_APP_ACTION = "yoqa-shell-add-app";
 
@@ -556,45 +554,32 @@ export function mountYoqaGpuShell(options: YoqaGpuShellOptions): YoqaGpuShellHan
 
 				<Show
 					fallback={
-						<div class="workspace-box">
-							<span class="workspace-label">Workspace</span>
-							<select
-								aria-label="Workspace"
-								class="workspace-select"
-								onChange={(event: UIEvent) => {
-									const target = event.target as UINode | null;
-									const value = target?.value ?? "";
-									if (value === ADD_APP_SELECT_VALUE) {
-										if (target) target.value = syncState().selectedAppId ?? "";
-										options.onOpenAddApp();
-									} else if (value) {
-										options.onSelectApp(value);
-									}
-								}}
-								value={live(() => syncState().selectedAppId ?? "")}
-							>
-								<Show
-									fallback={
-										<option disabled value="">
-											No applications yet
-										</option>
-									}
-									when={live(() => syncState().apps.length > 0)}
+						<button
+							aria-label={live(() => `Workspace: ${appLabel()}. Switch application`)}
+							class="workspace-btn"
+							onClick={openWorkspaceContextMenu}
+							type="button"
+						>
+							<span class="workspace-copy">
+								<span class="workspace-label">Workspace</span>
+								<span class="workspace-name">{live(appLabel)}</span>
+							</span>
+							<span class="workspace-chevron">
+								<svg
+									aria-hidden="true"
+									fill="none"
+									height="16"
+									stroke="currentColor"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									stroke-width="1.75"
+									viewBox="0 0 24 24"
+									width="16"
 								>
-									<For each={live(() => syncState().apps)} key={(app) => app.id}>
-										{(app) => (
-											<option
-												selected={live(() => syncState().selectedAppId === app.id)}
-												value={app.id}
-											>
-												{app.name}
-											</option>
-										)}
-									</For>
-								</Show>
-								<option value={ADD_APP_SELECT_VALUE}>+ Add application...</option>
-							</select>
-						</div>
+									<path d="M8 9l4-4 4 4M8 15l4 4 4-4" />
+								</svg>
+							</span>
+						</button>
 					}
 					when={live(collapsed)}
 				>
