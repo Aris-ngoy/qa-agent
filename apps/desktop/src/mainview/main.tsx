@@ -1,5 +1,6 @@
 import { initDesktopRpc } from "@/app/desktop-rpc";
 import { viewTransitionTypes } from "@/app/motion/route-rank";
+import { isNativeShell } from "@/app/native-shell";
 import { routeTree } from "@/app/route-tree";
 import { AppSelectionSync } from "@/features/apps/components/app-selection-sync";
 import { SidebarShortcut } from "@/features/settings/components/sidebar-toggle";
@@ -40,6 +41,8 @@ if (!rootElement) {
 	throw new Error("Root element #root not found");
 }
 
+const nativeShell = isNativeShell();
+
 createRoot(rootElement).render(
 	<StrictMode>
 		<QueryClientProvider client={queryClient}>
@@ -48,10 +51,16 @@ createRoot(rootElement).render(
 			<Toast.Provider />
 			<AppSelectionSync />
 			<YoqaUpdateSync />
-			<BootGate>
+			{nativeShell ? (
 				<RouterProvider router={router} />
-			</BootGate>
-			<WindowControls />
+			) : (
+				<>
+					<BootGate>
+						<RouterProvider router={router} />
+					</BootGate>
+					<WindowControls />
+				</>
+			)}
 		</QueryClientProvider>
 	</StrictMode>,
 );

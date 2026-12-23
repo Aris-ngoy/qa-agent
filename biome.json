@@ -13,6 +13,7 @@
 			"**/build/**",
 			"**/.build/**",
 			"**/.hutch/**",
+			"**/.cottontail-tmp/**",
 			"**/view-transition-types.css",
 			"examples/expo-demo/**",
 			"apps/video/**",

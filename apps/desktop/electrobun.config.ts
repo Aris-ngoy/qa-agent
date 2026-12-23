@@ -31,15 +31,18 @@ export default {
 			codesign: false,
 			notarize: false,
 			bundleCEF: false,
+			bundleWGPU: true,
 			entitlements: {},
 			icons: "assets/icon.iconset",
 		},
 		linux: {
 			bundleCEF: false,
+			bundleWGPU: true,
 			icon: "assets/icon.png",
 		},
 		win: {
 			bundleCEF: false,
+			bundleWGPU: true,
 			// A real multi-size ICO: Hutch embeds it into the Windows binaries and copies it to Resources/app.ico.
 			icon: "assets/icon.ico",
 		},

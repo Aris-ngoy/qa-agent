@@ -1,10 +1,18 @@
-import { ApplicationMenu, BrowserView, BrowserWindow, Utils } from "electrobun/bun";
+import {
+	ApplicationMenu,
+	BrowserView,
+	BrowserWindow,
+	type GpuWindow,
+	Utils,
+} from "electrobun/main";
+import { isUIAvailable } from "electrobun/main/ui";
 import type { DesktopRPC } from "../shared/rpc";
 import type { YoqaUpdateStatus } from "../shared/yoqa-update";
 import {
 	getAndroidToolchainSnapshot,
 	setAndroidToolchainSelection,
 } from "./features/android-toolchain";
+import { patchStoredSettings, readStoredSettings } from "./features/app-settings/store";
 import {
 	getCliEnvironmentSnapshot,
 	installCli,
@@ -30,6 +38,8 @@ import {
 	readYoqaUpdateSettings,
 	writeYoqaUpdateSettings,
 } from "./features/yoqa-update";
+import { type YoqaGpuShellHandle, mountYoqaGpuShell } from "./ui/shell";
+import { withNativeShellParam } from "./ui/shell-state";
 
 const DOCS_QUICKSTART_URL = "https://yoqa.arisn.dev/docs/quickstart";
 
@@ -85,9 +95,12 @@ ApplicationMenu.on("application-menu-clicked", (event) => {
 	}
 });
 
-/** Set once `mainRPC` exists; the controller pushes nothing before `start()`. */
+/** Set once the window / GPU shell exists; the controller pushes nothing before `start()`. */
 let pushYoqaUpdateStatus: (status: YoqaUpdateStatus) => void = () => {};
 const yoqaUpdates = await createYoqaUpdates((status) => pushYoqaUpdateStatus(status));
+
+let activeWindow: BrowserWindow | GpuWindow | null = null;
+let gpuShell: YoqaGpuShellHandle | null = null;
 
 const mainRPC = BrowserView.defineRPC<DesktopRPC>({
 	maxRequestTime: 60_000,
@@ -121,19 +134,20 @@ const mainRPC = BrowserView.defineRPC<DesktopRPC>({
 			openRemoteDebuggingSetting: ({ browserId }) => openRemoteDebuggingSetting(browserId),
 			bringEverydayBrowserToFront: ({ browserId }) => bringEverydayBrowserToFront(browserId),
 			minimizeWindow: () => {
-				mainWindow.minimize();
+				activeWindow?.minimize();
 				return { ok: true };
 			},
 			toggleMaximizeWindow: () => {
-				if (mainWindow.isMaximized()) mainWindow.unmaximize();
-				else mainWindow.maximize();
-				return { maximized: mainWindow.isMaximized() };
+				if (!activeWindow) return { maximized: false };
+				if (activeWindow.isMaximized()) activeWindow.unmaximize();
+				else activeWindow.maximize();
+				return { maximized: activeWindow.isMaximized() };
 			},
 			closeWindow: () => {
-				mainWindow.close();
+				activeWindow?.close();
 				return { ok: true };
 			},
-			getWindowState: () => ({ maximized: mainWindow.isMaximized() }),
+			getWindowState: () => ({ maximized: activeWindow?.isMaximized() ?? false }),
 			getYoqaVersion: () => getYoqaVersionInfo(),
 			getYoqaUpdateStatus: () => yoqaUpdates.status(),
 			checkForYoqaUpdate: () => {
@@ -147,6 +161,11 @@ const mainRPC = BrowserView.defineRPC<DesktopRPC>({
 			},
 			getYoqaUpdateSettings: () => readYoqaUpdateSettings(),
 			setYoqaUpdateSettings: (settings) => writeYoqaUpdateSettings(yoqaUpdates, settings),
+			syncShellState: (state) => {
+				gpuShell?.applySyncState(state);
+				return { ok: true };
+			},
+			toggleNativeSidebar: () => ({ collapsed: gpuShell?.toggleSidebar() ?? false }),
 		},
 		messages: {
 			log: ({ msg }) => {
@@ -156,21 +175,91 @@ const mainRPC = BrowserView.defineRPC<DesktopRPC>({
 	},
 });
 
-const mainWindow: BrowserWindow = new BrowserWindow({
-	title: "Yoqa",
-	url: await getMainViewUrl(),
-	// Transparent titlebar so the app canvas paints under the traffic lights
-	titleBarStyle: "hiddenInset",
-	frame: {
-		width: 1100,
-		height: 720,
-		x: 80,
-		y: 80,
-	},
-	rpc: mainRPC,
-});
+function shutdown(): void {
+	stopRunnerSidecar();
+	process.exit(0);
+}
+
+const mainViewUrl = await getMainViewUrl();
+const storedSettings = await readStoredSettings();
+const useGpuShell = process.env.YOQA_SHELL !== "webview" && isUIAvailable();
+
+if (useGpuShell) {
+	try {
+		gpuShell = mountYoqaGpuShell({
+			webviewUrl: withNativeShellParam(mainViewUrl),
+			rpc: mainRPC,
+			docsUrl: DOCS_QUICKSTART_URL,
+			initialSidebarCollapsed: storedSettings.sidebarCollapsed === true,
+			initialTheme: storedSettings.shellTheme ?? "dark",
+			initialUpdateStatus: yoqaUpdates.status(),
+			startServices: async () => {
+				await ensureLocalServices();
+			},
+			onPersistSidebarCollapsed: (collapsed) => {
+				void patchStoredSettings({ sidebarCollapsed: collapsed });
+			},
+			onPersistTheme: (shellTheme) => {
+				void patchStoredSettings({ shellTheme });
+			},
+			onNavigate: (to) => {
+				try {
+					mainRPC.send.shellNavigate({ to });
+				} catch {
+					// Content webview is still mounting.
+				}
+			},
+			onSelectApp: (appId) => {
+				try {
+					mainRPC.send.shellSelectApp({ appId });
+				} catch {
+					// Content webview is still mounting.
+				}
+			},
+			onOpenAddApp: () => {
+				try {
+					mainRPC.send.shellOpenAddApp({});
+				} catch {
+					// Content webview is still mounting.
+				}
+			},
+			onRestartForUpdate: () => yoqaUpdates.restart(),
+			onClose: shutdown,
+		});
+		activeWindow = gpuShell.window;
+		console.log("[yoqa desktop] started with Electrobun GPU UI shell");
+	} catch (error) {
+		console.warn(
+			"[yoqa desktop] Electrobun GPU UI unavailable, falling back to BrowserWindow:",
+			error,
+		);
+		gpuShell = null;
+	}
+}
+
+if (!activeWindow) {
+	const browserWindow: BrowserWindow = new BrowserWindow({
+		title: "Yoqa",
+		url: mainViewUrl,
+		// Transparent titlebar so the app canvas paints under the traffic lights
+		titleBarStyle: "hiddenInset",
+		frame: {
+			width: 1100,
+			height: 720,
+			x: 80,
+			y: 80,
+		},
+		rpc: mainRPC,
+	});
+	browserWindow.on("close", () => {
+		shutdown();
+	});
+	activeWindow = browserWindow;
+	console.log("[yoqa desktop] started with BrowserWindow");
+}
 
 pushYoqaUpdateStatus = (status) => {
+	gpuShell?.setUpdateStatus(status);
 	try {
 		mainRPC.send.yoqaUpdateStatus(status);
 	} catch {
@@ -190,16 +279,5 @@ if (process.platform === "win32") {
 	})();
 }
 
-function shutdown(): void {
-	stopRunnerSidecar();
-	process.exit(0);
-}
-
-mainWindow.on("close", () => {
-	shutdown();
-});
-
 process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);
-
-console.log("[yoqa desktop] started");
